@@ -27,16 +27,18 @@
                     <input type="datetime-local" id="reading_time" name="reading_time" value="{{ now }}">
                 </div>
             </div>
-
-            <div class="control-row">
+                <div class="control-row">
                 <div class="control-item-select">
                     <label for="window_state">Okno</label>
                     <select id="window_state" name="window_state">
-                        <option value="micro" selected>Mikrowentylacja (≈)</option>
+                        <option value="micro">Mikrowentylacja (≈)</option>
                         <option value="open">Na oścież (◽)</option>
-                        <option value="tilt">Uchył (◺)</option>
+                        <option value="tilt" selected>Uchył (◺)</option>
                         <option value="closed">Zamknięte (⏹)</option>
                     </select>
+                </div>
+                <div class="window-hint">
+                     (◺) ✅! Jak temperatura nie jest ujemna, okno może zostać uchylone 
                 </div>
                 <div class="control-item-checkbox">
                     <label class="checkbox-container">
