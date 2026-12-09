@@ -59,9 +59,9 @@ Inspecting raw time series and short windows highlighted several constraints:
 
 * **Irregular sampling & event clusters:** entries are logged manually at uneven intervals, often clustered around specific events (such as airing out or laundry), which distorts short-window comparisons and prevents reliable moisture-exchange gradient calculations.
 
-* **Short-lived spikes & time-of-day bias:** single readings capture brief fluctuations and reflect when entries happen to be logged rather than continuous room behavior.
+  * **Short-lived spikes & time-of-day bias:** single readings capture brief fluctuations (such as local humidity peaks while laundry is drying) and reflect when entries happen to be logged rather than continuous room behavior—though weekly averages stay reasonably accurate assuming regular logging without spamming extra entries during short-term episodes.
 
-* **Limits of the current state model:** with sporadic manual logging, window-state tags (`closed`, `micro`, `tilt`, `open`) work as local context, while the dataset as a whole is best suited for tracking broader thermal-humidity regimes—particularly weekly temperature and humidity trends—rather than proving state-to-state dynamics.
+* **Limits of the current state model:** with sporadic manual logging, window-state tags (`closed`, `micro`, `tilt`, `open`) work as local context, while the dataset as a whole is best suited for tracking broader thermal-humidity regimes — particularly weekly temperature and humidity trends—rather than proving state-to-state dynamics.
 
 Accordingly, **weekly averages** (grouped and ordered by week in SQL and plotted with Pandas/Matplotlib) serve as the primary summary chart, smoothing out isolated episodes into a steady week-by-week view.
 
@@ -72,6 +72,7 @@ hama-borneo-tracker/
 ├── resources/          # Local SQLite database (gitignored)
 ├── static/             # Stylesheet
 ├── templates/          # Jinja2 web UI template
+├── analysis.py         # Average weekly temperature/humidity visualisation
 ├── database.py         # SQLite engine, session, and Reading model
 ├── main.py             # FastAPI app, form/table view, and REST endpoints
 ├── schemas.py          # Pydantic validation schemas
