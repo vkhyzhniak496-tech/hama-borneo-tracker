@@ -65,7 +65,7 @@ Inspecting raw time series and short windows highlighted several constraints:
 
 * **Bathroom stack & human activity:** access to the real ventilation shaft (in the bathroom) and day-to-day human activity (being in the room, cleaning, laundry, opening doors/windows) strongly shape room temperature and moisture shifts, which a single sensor and basic state flags only partially capture.
 
-Accordingly, **weekly averages** (grouped and ordered by week in SQL and plotted with Pandas/Matplotlib) serve as the primary summary chart, smoothing out isolated episodes into a steady week-by-week view.
+
 
 ## Project Layout
 
