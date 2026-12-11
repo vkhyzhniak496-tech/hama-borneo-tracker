@@ -63,7 +63,7 @@ Inspecting raw time series and short windows highlighted several constraints:
 
 * **Limits of the current state model:** with sporadic manual logging, window-state tags (`closed`, `micro`, `tilt`, `open`) work as local context, while the dataset as a whole is best suited for tracking broader thermal-humidity regimes — particularly weekly temperature and humidity trends—rather than proving state-to-state dynamics.
 
-* **Bathroom stack & human activity:** `access to the ventilation shaft` (in the bathroom) and day-to-day human activity (being in the room, cleaning, laundry, opening doors/windows) strongly shape room temperature regime and moisture shifts, which a single sensor and basic state flags only partially capture.
+* **Bathroom & human activity:** `access to the ventilation shaft` (in the bathroom) and day-to-day human activity (being in the room, cleaning, laundry, opening doors/windows) strongly shape room temperature regime and moisture shifts, which a single sensor and basic state flags only partially capture.
 
 
 
