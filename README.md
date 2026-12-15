@@ -13,7 +13,9 @@ python main.py
 
 The server listens on `0.0.0.0:8050`:
 
-* `/` — lightweight web UI for quick manual logging and recent history
+* `/` — lightweight web UI for manual or photo-scanned logging and recent history
+
+* `/api/scan` — classic CV endpoint to extract temperature and humidity from a station photo
 
 * `/docs` — interactive API documentation
 
@@ -67,6 +69,19 @@ Inspecting raw time series and short windows highlighted several constraints:
 
 
 
+## Photo-to-Form LCD Scanner (`POST /api/scan`)
+
+The app includes an offline **classic Computer Vision** module (`scanner.py`, OpenCV + NumPy) that reads indoor temperature and relative humidity directly from a photo of the Hama Borneo display and populates the form fields for review before saving.
+
+### Classic CV Pipeline
+
+1. **LCD Rectification:** **CLAHE**, **Canny / Otsu** contours, and **Douglas–Peucker** polygon approximation locate the station bezel / LCD quadrilateral and apply a **homography perspective warp** (`540×500`), projecting the fixed inner LCD region when the outer white bezel is detected.
+2. **Illumination-Invariant Ink Extraction:** Combines CIE Lab $L^*$ with $\min(R, G, B)$ and normalizes against a **morphologically closed** local background ($\frac{\text{bg} - \text{lum}}{\text{bg}}$), followed by **local Otsu thresholding** on the upper-right digit quadrant to isolate black LCD segments under shadows and flash glare.
+3. **Divider Anchoring & Deskew:** **Probabilistic Hough Line** detection + **$L_2$ least-squares line fitting** locates the mid-screen divider bar to level residual tilt and anchor the humidity/temperature ROIs.
+4. **7-Segment Recognition:** **Affine de-shearing** straightens the slanted LCD glyphs, **vertical projection profiles** segment individual digits without splitting gapped segments, and **soft $L_1$ zone template matching** classifies `0`–`9` (including hooked `7` and narrow `.1`) with a confidence score.
+
+For reliable detection, shoot with **flash enabled**, `1×` lens held level, and the station centered in frame. Pass `?debug=true` (or enable **Podgląd CV** in the UI) to inspect the warped LCD and detected digit boxes.
+
 ## Project Layout
 
 ```
@@ -77,6 +92,7 @@ hama-borneo-tracker/
 ├── analysis.py         # Average weekly temperature/humidity visualisation
 ├── database.py         # SQLite engine, session, and Reading model
 ├── main.py             # FastAPI app, form/table view, and REST endpoints
+├── scanner.py          # Classic OpenCV 7-segment LCD reader (POST /api/scan)
 ├── schemas.py          # Pydantic validation schemas
 └── weather.py          # Open-Meteo client, weather icons, and AH calculation
 
