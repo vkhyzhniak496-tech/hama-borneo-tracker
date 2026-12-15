@@ -6,3 +6,5 @@ python-multipart>=0.0.9
 sqlalchemy>=2.0.28
 pandas
 matplotlib
+opencv-python-headless>=4.10.0
+pillow>=10.0.0

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, Literal
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 WindowState = Literal["closed", "micro", "tilt", "open"]
@@ -36,3 +36,24 @@ class ReadingResponse(ReadingCreate):
 
     class Config:
         from_attributes = True
+
+
+class ScanResponse(BaseModel):
+    temperature: Optional[float] = Field(
+        default=None, description="Wykryta temperatura wewnątrz (°C)"
+    )
+    humidity: Optional[int] = Field(
+        default=None, description="Wykryta wilgotność wewnątrz (%)"
+    )
+    confidence: float = Field(
+        default=0.0, ge=0.0, le=1.0, description="Pewność odczytu CV (0-1)"
+    )
+    warnings: List[str] = Field(
+        default_factory=list, description="Ostrzeżenia i uwagi diagnostyczne"
+    )
+    details: Dict[str, Any] = Field(
+        default_factory=dict, description="Szczegóły analizy 7-segmentowej"
+    )
+    debug_image_b64: Optional[str] = Field(
+        default=None, description="Obraz diagnostyczny PNG w base64 (gdy debug=true)"
+    )

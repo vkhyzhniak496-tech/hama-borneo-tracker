@@ -1,14 +1,16 @@
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, Form, Request, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from PIL import UnidentifiedImageError
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 
 
 from database import Reading, get_db
+from scanner import scan_station_image
 import schemas
 from weather import (
     calculate_absolute_humidity,
@@ -184,6 +186,53 @@ def get_readings(
         .offset(offset)
         .limit(limit)
         .all()
+    )
+
+
+MAX_SCAN_IMAGE_BYTES = 15 * 1024 * 1024  # 15 MB
+
+
+@app.post(
+    "/api/scan",
+    response_model=schemas.ScanResponse,
+    summary="Odczytaj temperaturę i wilgotność ze zdjęcia stacji Hama Borneo (CV)",
+)
+def scan_station_photo(
+    file: UploadFile = File(..., description="Zdjęcie ekranu stacji Hama Borneo"),
+    debug: bool = False,
+):
+    image_bytes = file.file.read(MAX_SCAN_IMAGE_BYTES + 1)
+    if not image_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Przesłany plik jest pusty.",
+        )
+    if len(image_bytes) > MAX_SCAN_IMAGE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Plik obrazu jest zbyt duży (maks. 15 MB).",
+        )
+
+    try:
+        result = scan_station_image(image_bytes, debug=debug)
+    except UnidentifiedImageError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Nieprawidłowy format obrazu. Prześlij zdjęcie JPG, PNG lub WebP.",
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Nie udało się przeanalizować zdjęcia: {exc}",
+        )
+
+    return schemas.ScanResponse(
+        temperature=result.temperature,
+        humidity=result.humidity,
+        confidence=result.confidence,
+        warnings=result.warnings,
+        details=result.details,
+        debug_image_b64=result.debug_image_b64,
     )
 
 

@@ -12,6 +12,23 @@
 
     <!-- Karta dodawania pomiaru -->
     <div class="card">
+        <div class="scan-section">
+            <div class="scan-controls">
+                <input type="file" id="scan-camera-input" accept="image/*" capture="environment" hidden>
+                <input type="file" id="scan-file-input" accept="image/*" hidden>
+                <button type="button" id="btn-scan-camera" class="btn-scan">📷 Zrób zdjęcie stacji</button>
+                <button type="button" id="btn-scan-file" class="btn-scan btn-scan-secondary">🖼️ Z pliku / galerii</button>
+                <label class="scan-debug-toggle" title="Pokaż wykryty obszar LCD i cyfry">
+                    <input type="checkbox" id="scan-debug-checkbox"> Podgląd CV
+                </label>
+            </div>
+            <div class="scan-hint">💡 Najlepszy odczyt: włącz lampę błyskową (⚡), ustaw aparat na wprost (1×) i wyśrodkuj stację w środku kadru.</div>
+            <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
+            <div id="scan-debug-preview" class="scan-debug-preview">
+                <img id="scan-debug-img" alt="Podgląd analizy CV stacji">
+            </div>
+        </div>
+
         <form action="/add" method="post">
             <div class="grid">
                 <div>
@@ -135,6 +152,114 @@
             </table>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const cameraInput = document.getElementById("scan-camera-input");
+            const fileInput = document.getElementById("scan-file-input");
+            const btnCamera = document.getElementById("btn-scan-camera");
+            const btnFile = document.getElementById("btn-scan-file");
+            const debugCheckbox = document.getElementById("scan-debug-checkbox");
+            const statusBox = document.getElementById("scan-status");
+            const debugPreview = document.getElementById("scan-debug-preview");
+            const debugImg = document.getElementById("scan-debug-img");
+            const tempField = document.getElementById("temperature");
+            const humField = document.getElementById("humidity");
+
+            function setStatus(type, message) {
+                statusBox.className = "scan-status visible " + type;
+                statusBox.textContent = message;
+            }
+
+            function setBusy(busy) {
+                btnCamera.disabled = busy;
+                btnFile.disabled = busy;
+            }
+
+            function highlightField(el) {
+                el.classList.remove("input-autofilled");
+                void el.offsetWidth;
+                el.classList.add("input-autofilled");
+                setTimeout(() => el.classList.remove("input-autofilled"), 2500);
+            }
+
+            async function handleImageSelected(file) {
+                if (!file) return;
+
+                setBusy(true);
+                setStatus("info", "⏳ Analizowanie zdjęcia ekranu stacji...");
+                debugPreview.classList.remove("visible");
+
+                const formData = new FormData();
+                formData.append("file", file);
+                const debugParam = debugCheckbox.checked ? "?debug=true" : "";
+
+                try {
+                    const response = await fetch("/api/scan" + debugParam, {
+                        method: "POST",
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok) {
+                        setStatus("error", "❌ " + (data.detail || "Błąd podczas analizy zdjęcia."));
+                        return;
+                    }
+
+                    const hasTemp = data.temperature !== null && data.temperature !== undefined;
+                    const hasHum = data.humidity !== null && data.humidity !== undefined;
+
+                    if (hasTemp) {
+                        tempField.value = Number(data.temperature).toFixed(1);
+                        highlightField(tempField);
+                    }
+                    if (hasHum) {
+                        humField.value = Math.round(Number(data.humidity));
+                        highlightField(humField);
+                    }
+
+                    const confPct = Math.round((data.confidence || 0) * 100);
+                    if (hasTemp && hasHum) {
+                        const kind = confPct >= 55 ? "success" : "warn";
+                        const prefix = confPct >= 55 ? "✅" : "⚠️";
+                        setStatus(
+                            kind,
+                            `${prefix} Wykryto: ${Number(data.temperature).toFixed(1)}°C, ${Math.round(Number(data.humidity))}% (pewność ${confPct}%). Zweryfikuj pola i kliknij „Zapisz odczyt”.`
+                        );
+                    } else if (hasTemp || hasHum) {
+                        const detected = hasTemp
+                            ? `temperaturę (${Number(data.temperature).toFixed(1)}°C)`
+                            : `wilgotność (${Math.round(Number(data.humidity))}%)`;
+                        setStatus(
+                            "warn",
+                            `⚠️ Wykryto tylko ${detected}. Uzupełnij brakujące pole ręcznie lub zrób wyraźniejsze zdjęcie na wprost.`
+                        );
+                    } else {
+                        setStatus(
+                            "error",
+                            "❌ Nie udało się odczytać cyfr ze zdjęcia. Zrób zdjęcie ekranu LCD na wprost przy równomiernym świetle."
+                        );
+                    }
+
+                    if (data.debug_image_b64) {
+                        debugImg.src = "data:image/png;base64," + data.debug_image_b64;
+                        debugPreview.classList.add("visible");
+                    }
+                } catch (err) {
+                    setStatus("error", "❌ Błąd połączenia z serwerem: " + err.message);
+                } finally {
+                    setBusy(false);
+                    cameraInput.value = "";
+                    fileInput.value = "";
+                }
+            }
+
+            btnCamera.addEventListener("click", () => cameraInput.click());
+            btnFile.addEventListener("click", () => fileInput.click());
+            cameraInput.addEventListener("change", (e) => handleImageSelected(e.target.files[0]));
+            fileInput.addEventListener("change", (e) => handleImageSelected(e.target.files[0]));
+        })();
+    </script>
 
 </body>
 </html>
