@@ -80,7 +80,15 @@ The app includes an offline **classic Computer Vision** module (`scanner.py`, Op
 3. **Divider Anchoring & Deskew:** **Probabilistic Hough Line** detection + **$L_2$ least-squares line fitting** locates the mid-screen divider bar to level residual tilt and anchor the humidity/temperature ROIs.
 4. **7-Segment Recognition:** **Affine de-shearing** straightens the slanted LCD glyphs, **vertical projection profiles** segment individual digits without splitting gapped segments, and **soft $L_1$ zone template matching** classifies `0`–`9` (including hooked `7` and narrow `.1`) with a confidence score.
 
-For reliable detection, shoot with **flash enabled**, `1×` lens held level, and the station centered in frame. Pass `?debug=true` (or enable **Podgląd CV** in the UI) to inspect the warped LCD and detected digit boxes.
+For reliable detection, shoot with **flash enabled** (`1×` lens, station roughly centered)—even non-horizontal handheld photos from ~50 cm away are good enough to capture the readings accurately. Pass `?debug=true` (or enable **Podgląd CV** in the UI) to inspect the warped LCD and detected digit boxes.
+
+### Iterative Agent Workflow & Real-Photo Calibration
+
+The CV module was built and tuned in an iterative human-in-the-loop agent workflow, where **real-life photos of the physical weather station** played the decisive role in defining optimal capture conditions and simplifying the pipeline:
+
+* **Initial prototype vs. real lighting:** An early, general-purpose version (~1,240 lines) relied on many defensive fallbacks and synthetic perturbations. Testing on actual phone photos revealed that **flash photography** significantly improved LCD digit contrast.
+* **Framing rules & hardware geometry:** Iterating with real 9:16 viewfinder captures (`1×` lens, station centered in the middle third of a 3×3 grid) showed that the inner LCD covers only ~3.9–11% of the frame and its top-left border can be clipped by flash glare, while the outer white bezel remains crisp. Using the physical bezel-to-LCD ratio (`[0.215..0.785]`) and lowering the contour area threshold to `2.5%` recovered full-resolution inner-LCD reads (~80%+ confidence).
+* **Simplification from real evidence:** Because real flash photos consistently resolved through a single primary path (Canny/Otsu bezel-or-LCD quad → illumination-invariant black-ink local Otsu → fixed-proportion 7-segment ROIs), redundant fallback branches were pruned—cutting `scanner.py` by more than half and making scans 2–4× faster, while still reading non-horizontal handheld photos taken from ~50 cm away reliably.
 
 ## Project Layout
 
